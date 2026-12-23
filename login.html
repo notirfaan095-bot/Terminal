@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Py Terminal</title>
+<style>
+:root{color-scheme:dark;--bg:#14213d;--pane:#0d1730;--line:#31446e;--text:#e8eefc;--dim:#93a3c7;--go:#ffc857}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:900px;padding:16px;background:var(--bg);color:var(--text);font:15px/1.5 ui-monospace,Menlo,Consolas,monospace}
+input,button{font:inherit;color:var(--text);background:var(--pane);border:1px solid var(--line);border-radius:4px;padding:8px 10px;max-width:100%}
+button{cursor:pointer}button.go{background:var(--go);color:#14213d;border-color:var(--go);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.item{border-bottom:1px solid var(--line);padding:6px 0}.item span{flex:1;min-width:140px;overflow-wrap:anywhere}
+pre{background:var(--pane);border:1px solid var(--line);height:45vh;overflow:auto;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+h1,h2{font-size:1.1rem;margin:20px 0 8px}a{color:var(--go)}
+</style>
+<h1>Py Terminal</h1>
+<form method="post" action="/login" class="row">
+<input type="password" name="password" placeholder="Password" required autofocus>
+<button class="go">Log in</button>
+</form>

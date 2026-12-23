@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Py Terminal</title>
+<style>
+:root{color-scheme:dark;--bg:#14213d;--pane:#0d1730;--line:#31446e;--text:#e8eefc;--dim:#93a3c7;--go:#ffc857}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:900px;padding:16px;background:var(--bg);color:var(--text);font:15px/1.5 ui-monospace,Menlo,Consolas,monospace}
+input,button{font:inherit;color:var(--text);background:var(--pane);border:1px solid var(--line);border-radius:4px;padding:8px 10px;max-width:100%}
+button{cursor:pointer}button.go{background:var(--go);color:#14213d;border-color:var(--go);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.item{border-bottom:1px solid var(--line);padding:6px 0}.item span{flex:1;min-width:140px;overflow-wrap:anywhere}
+pre{background:var(--pane);border:1px solid var(--line);height:45vh;overflow:auto;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+h1,h2{font-size:1.1rem;margin:20px 0 8px}a{color:var(--go)}
+</style>
+<div class="row"><h1 style="flex:1">Py Terminal</h1><button id="out">Log out</button></div>
+<pre id="log">Upload a .py file, then press Run.</pre>
+<form id="f" class="row">
+<input id="cmd" style="flex:1" placeholder="python bot.py  /  pip install requests" autocapitalize="off" autocomplete="off">
+<button class="go">Run</button>
+<label><input type="checkbox" id="rs"> Keep running 24h (auto restart)</label>
+</form>
+<h2>Processes</h2><div id="jobs"></div>
+<h2>Files</h2>
+<div class="row"><input type="file" id="up" multiple><a href="/api/zip">Download all (zip)</a></div>
+<div id="files"></div>
+<script>
+const $=i=>document.getElementById(i);let cur=null;
+async function api(u,o={}){o.headers={'X-App':'1',...o.headers};const r=await fetch(u,o);if(r.status==401)location.reload();if(!r.ok)alert('Error '+r.status);return r}
+function btn(t,fn){const b=document.createElement('button');b.textContent=t;b.onclick=fn;return b}
+function row(text,...els){const d=document.createElement('div');d.className='row item';const s=document.createElement('span');s.textContent=text;d.append(s,...els);return d}
+const path=n=>'/api/file/'+n.split('/').map(encodeURIComponent).join('/');
+const quote=n=>"'"+n.replace(/'/g,"'\\''")+"'";
+async function run(cmd,restart){const r=await api('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd,restart})});cur=(await r.json()).id;refresh()}
+async function refresh(){
+ const s=await (await api('/api/state')).json();
+ $('jobs').replaceChildren(...s.jobs.reverse().map(j=>row((j.running?'🟢 ':'⚪ ')+j.cmd+(j.restart?' (24h)':''),
+  btn('Logs',()=>{cur=j.id;logs()}),
+  j.running?btn('Stop',async()=>{await api('/api/stop/'+j.id,{method:'POST'});refresh()})
+  :btn('Remove',async()=>{await api('/api/job/'+j.id,{method:'DELETE'});if(cur==j.id)cur=null;refresh()}))));
+ $('files').replaceChildren(...s.files.map(f=>{
+  const a=document.createElement('a');a.href=path(f.name);a.textContent='Download';
+  const els=[a,btn('Delete',async()=>{if(confirm('Delete '+f.name+'?')){await api(path(f.name),{method:'DELETE'});refresh()}})];
+  if(f.name.endsWith('.py'))els.unshift(btn('Run',()=>run('python '+quote(f.name),$('rs').checked)));
+  return row(f.name+' ('+(f.size/1024).toFixed(1)+' KB)',...els)}));
+ logs();
+}
+async function logs(){if(!cur)return;const t=await (await api('/api/log/'+cur)).text(),p=$('log'),end=p.scrollHeight-p.scrollTop-p.clientHeight<40;if(p.textContent!==t){p.textContent=t;if(end)p.scrollTop=p.scrollHeight}}
+$('f').onsubmit=e=>{e.preventDefault();if($('cmd').value.trim()){run($('cmd').value,$('rs').checked);$('cmd').value=''}};
+$('up').onchange=async e=>{const d=new FormData();for(const f of e.target.files)d.append('files',f);await api('/api/upload',{method:'POST',body:d});e.target.value='';refresh()};
+$('out').onclick=async()=>{await api('/logout',{method:'POST'});location.reload()};
+refresh();setInterval(refresh,3000);
+</script>
